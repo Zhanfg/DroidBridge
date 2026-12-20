@@ -150,7 +150,10 @@ val helperJars = (33..37).associateWith { api ->
         inputs.file(classesJar)
         outputs.dir(dexDirectory)
         commandLine(
-            sdkPath.resolve("build-tools/36.0.0/d8.bat").absolutePath,
+            sdkPath.resolve(
+                "build-tools/36.0.0/" +
+                    if (System.getProperty("os.name").lowercase().contains("win")) "d8.bat" else "d8",
+            ).absolutePath,
             "--min-api", "33",
             "--output", dexDirectory.get().asFile.absolutePath,
             classesJar.get().asFile.absolutePath,
