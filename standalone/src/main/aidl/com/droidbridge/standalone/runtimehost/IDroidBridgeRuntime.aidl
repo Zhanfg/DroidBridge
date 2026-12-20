@@ -14,17 +14,6 @@ interface IDroidBridgeRuntime {
     String setMcpEnabled(boolean enabled);
     String rotateMcpToken();
     String revealMcpToken();
-    String getTunnelSettings();
-    String configureTunnel(String tunnelId, String apiKey);
-    String setTunnelEnabled(boolean enabled);
-    String clearTunnel();
-    String getRemoteSettings();
-    String configureRemote(String transport, String publicUrl);
-    String pairRemote();
-    String setRemoteEnabled(boolean enabled);
-    String revokeRemoteClient(String clientId);
-    String renameRemoteClient(String clientId, String name);
-    String clearRemote();
     String getMaintenanceState();
     String getDiagnosticsSnapshot();
     String resetRuntimeData();

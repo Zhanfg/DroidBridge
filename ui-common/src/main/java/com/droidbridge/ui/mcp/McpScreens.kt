@@ -49,11 +49,6 @@ import com.droidbridge.ui.product.mcp.McpListenerState
 import com.droidbridge.ui.product.mcp.McpSettingsReplies
 import com.droidbridge.ui.product.mcp.McpSettingsView
 import com.droidbridge.ui.product.mcp.McpSetupPrompt
-import com.droidbridge.ui.product.mcp.RemoteReplies
-import com.droidbridge.ui.product.mcp.RemoteSettings
-import com.droidbridge.ui.product.mcp.TunnelRuntimeState
-import com.droidbridge.ui.product.mcp.TunnelSettingsReplies
-import com.droidbridge.ui.product.mcp.TunnelSettingsView
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -71,11 +66,6 @@ data class McpUiState(
     val settings: McpSettingsView? = null,
     /** The last read got no answer, so [settings] only says what was true before. */
     val unread: Boolean = false,
-    val tunnelSettings: TunnelSettingsView? = null,
-    /** A tunnel read that failed is not the same fact as a tunnel that is not configured. */
-    val tunnelFailed: Boolean = false,
-    val remoteSettings: RemoteSettings? = null,
-    val remoteFailed: Boolean = false,
     /** Something the user asked for is under way. */
     val loading: Boolean = false,
     /** What the user last asked for did not happen. */
@@ -101,19 +91,11 @@ class McpViewModel(private val client: RuntimeConnection) : ViewModel() {
 
     private suspend fun read() = coroutineScope {
         val mcp = async { answer { client.mcpSettings() }?.let(McpSettingsReplies::settings) }
-        val tunnel = async { answer { client.tunnelSettings() }?.let(TunnelSettingsReplies::settings) }
-        val remote = async { answer { client.remoteSettings() }?.let(RemoteReplies::parse)?.first }
         val settings = mcp.await()
-        val tunnelSettings = tunnel.await()
-        val remoteSettings = remote.await()
         mutableState.update { current ->
             current.copy(
                 settings = settings ?: current.settings,
                 unread = settings == null,
-                tunnelSettings = tunnelSettings ?: current.tunnelSettings,
-                tunnelFailed = tunnelSettings == null,
-                remoteSettings = remoteSettings ?: current.remoteSettings,
-                remoteFailed = remoteSettings == null,
             )
         }
     }
@@ -365,15 +347,6 @@ private fun listenerReason(settings: McpSettingsView): Int? = when (settings.rea
     "MCP_LISTENER_FAILED" -> R.string.reason_mcp_listener_failed
     "FGS_START_REJECTED" -> R.string.reason_fgs_start_rejected
     else -> null
-}
-
-/** The single tunnel-state wording, shared by the agent-connection list and the tunnel page. */
-internal fun tunnelStatusLabel(settings: TunnelSettingsView?): Int = when {
-    settings == null || !settings.configured -> R.string.tunnel_state_not_configured
-    settings.state == TunnelRuntimeState.Running -> R.string.mcp_state_running
-    settings.state == TunnelRuntimeState.Connecting -> R.string.tunnel_state_connecting
-    settings.state == TunnelRuntimeState.Failed -> R.string.task_state_failed
-    else -> R.string.mcp_state_off
 }
 
 private const val MASKED_TOKEN = "••••••••••••"

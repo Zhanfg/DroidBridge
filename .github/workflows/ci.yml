@@ -23,12 +23,11 @@ env:
   ANDROID_CMAKE_PKG: "cmake;3.31.6"
   RUST_TOOLCHAIN: "1.98.0"
   CARGO_NDK_VERSION: "4.1.2"
-  GO_VERSION: "1.27.5"
 
 jobs:
   # Lane A of check-tests.ps1: Android unit tests + lint. Note that
-  # :standalone preBuild builds the Rust JNI libs (cargo-ndk) and the Go
-  # tsnet helper, so this job needs the full native toolchain too.
+  # :standalone preBuild builds the Rust JNI libs (cargo-ndk), so this job
+  # needs the full native toolchain too.
   gradle:
     name: "Lane A: gradle tests + lint"
     runs-on: ubuntu-latest
@@ -50,10 +49,6 @@ jobs:
           yes | "$SDKMANAGER" --licenses > /dev/null || true
           "$SDKMANAGER" "platform-tools" "$ANDROID_PLATFORM" \
             "$ANDROID_BUILD_TOOLS" "$ANDROID_NDK_PKG" "$ANDROID_CMAKE_PKG"
-      - uses: actions/setup-go@v5
-        with:
-          go-version: ${{ env.GO_VERSION }}
-          cache-dependency-path: go/tsnet-helper/go.sum
       - name: Install pinned Rust toolchain
         run: |
           rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal \
@@ -122,15 +117,11 @@ jobs:
   # they use Join-Path with forward-slash children and normalize paths to
   # backslashes before matching, so no shell rewrite is needed.
   policy:
-    name: "Lane C: policy checks + tool tests + go test"
+    name: "Lane C: policy checks + tool tests"
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version: ${{ env.GO_VERSION }}
-          cache-dependency-path: go/tsnet-helper/go.sum
       - name: Install pinned Rust toolchain
         # check-dependency-policy.ps1 invokes `cargo +1.98.0 metadata`.
         run: rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
@@ -142,9 +133,6 @@ jobs:
         run: pwsh -NoProfile -File tools/test-notice-dependencies.ps1
       - name: Python tool tests
         run: python3 -m unittest discover -s tools -p 'test_*.py'
-      - name: tsnet-helper go test
-        working-directory: go/tsnet-helper
-        run: go test ./...
 
   # Stage 2 of check-tests.ps1, kept as its own job: some tests measure
   # wall-clock time and false-fail on a saturated runner.

@@ -113,11 +113,8 @@ import com.droidbridge.ui.client.pending
 import com.droidbridge.ui.client.ClientState
 import com.droidbridge.ui.client.RuntimeReadiness
 import com.droidbridge.ui.product.mcp.McpSettingsReplies
-import com.droidbridge.ui.product.mcp.RemoteReplies
-import com.droidbridge.ui.product.mcp.TunnelSettingsReplies
 import com.droidbridge.standalone.ui.setup.DeviceSetup
 import com.droidbridge.ui.product.about.ProductInfo
-import com.droidbridge.ui.product.settings.AgentType
 import com.droidbridge.ui.product.settings.ThemePreference
 import com.droidbridge.ui.automation.AutomationDetailRoute
 import com.droidbridge.ui.automation.AutomationDetailViewModel
@@ -136,10 +133,6 @@ import com.droidbridge.ui.maintenance.MaintenanceViewModel
 import com.droidbridge.ui.mcp.AgentConnectionRoute
 import com.droidbridge.ui.mcp.McpRoute
 import com.droidbridge.ui.mcp.McpViewModel
-import com.droidbridge.ui.mcp.RemoteAccessRoute
-import com.droidbridge.ui.mcp.RemoteAccessViewModel
-import com.droidbridge.ui.mcp.TunnelRoute
-import com.droidbridge.ui.mcp.TunnelViewModel
 import com.droidbridge.ui.settings.AboutRoute
 import com.droidbridge.ui.settings.DataRoute
 import com.droidbridge.ui.settings.DataViewModel
@@ -170,8 +163,6 @@ import com.droidbridge.ui.common.KeepCurrent
 @Serializable data class AutomationEditor(val automationId: String? = null) : NavKey
 @Serializable data object AgentConnections : NavKey
 @Serializable data object MCP : NavKey
-@Serializable data object RemoteAccess : NavKey
-@Serializable data object TunnelSetup : NavKey
 @Serializable data object Diagnostics : NavKey
 @Serializable data object Settings : NavKey
 @Serializable data object Updates : NavKey
@@ -473,14 +464,8 @@ private fun NavigationRoot(state: AppUiState, viewModel: AppViewModel, graph: Ap
                         selectedAgentConfigured = null
                         return@LaunchedEffect
                     }
-                    selectedAgentConfigured = when (state.agentType) {
-                        AgentType.Other -> runCatching { graph.client.remoteSettings() }.getOrNull()
-                            ?.let(RemoteReplies::parse)?.first?.let { it.configured && it.enabled } == true
-                        AgentType.ChatGpt -> runCatching { graph.client.tunnelSettings() }.getOrNull()
-                            ?.let(TunnelSettingsReplies::settings)?.let { it.configured && it.enabled } == true
-                        AgentType.LocalMcp -> runCatching { graph.client.mcpSettings() }.getOrNull()
-                            ?.let(McpSettingsReplies::settings)?.enabled == true
-                    }
+                    selectedAgentConfigured = runCatching { graph.client.mcpSettings() }.getOrNull()
+                        ?.let(McpSettingsReplies::settings)?.enabled == true
                 }
                 val continuesToAgentConfig = ready && (
                     state.onboardingCompleted != true ||
@@ -493,14 +478,8 @@ private fun NavigationRoot(state: AppUiState, viewModel: AppViewModel, graph: Ap
                     onEnter = {
                         // First setup, or a setup guide visit whose chosen connection is not yet
                         // configured, steps directly into that connection's configuration page.
-                        val next = when (state.agentType.takeIf { continuesToAgentConfig }) {
-                            AgentType.ChatGpt -> TunnelSetup
-                            AgentType.LocalMcp -> MCP
-                            AgentType.Other -> RemoteAccess
-                            null -> null
-                        }
-                        if (next != null) {
-                            backStack.add(next)
+                        if (continuesToAgentConfig) {
+                            backStack.add(MCP)
                         } else if (state.onboardingCompleted != true) {
                             leavingSetup = {
                                 viewModel.completeOnboarding()
@@ -533,18 +512,6 @@ private fun NavigationRoot(state: AppUiState, viewModel: AppViewModel, graph: Ap
                 AgentConnectionRoute(
                     viewModel = viewModel { McpViewModel(graph.client) },
                     openMcp = { backStack.add(MCP) },
-                    openTunnel = { backStack.add(TunnelSetup) },
-                    openRemote = { backStack.add(RemoteAccess) },
-                ) { backStack.removeLastOrNull() }
-            }
-            entry<RemoteAccess> {
-                val context = LocalContext.current
-                RemoteAccessRoute(
-                    viewModel = viewModel { RemoteAccessViewModel(graph.client) },
-                    notificationsUnavailable = (state.clientState as? ClientState.Available)
-                        ?.snapshot?.grants?.get("android.notifications")?.state == AvailabilityState.Unavailable,
-                    shouldRequestNotifications = { shouldRequestPostNotifications(context) },
-                    finishSetup = finishSetup,
                 ) { backStack.removeLastOrNull() }
             }
             entry<MCP> {
@@ -554,22 +521,6 @@ private fun NavigationRoot(state: AppUiState, viewModel: AppViewModel, graph: Ap
                     notificationsUnavailable = (state.clientState as? ClientState.Available)
                         ?.snapshot?.grants?.get("android.notifications")?.state == AvailabilityState.Unavailable,
                     shouldRequestNotifications = { shouldRequestPostNotifications(context) },
-                    finishSetup = finishSetup,
-                ) { backStack.removeLastOrNull() }
-            }
-            entry<TunnelSetup> {
-                val context = LocalContext.current
-                TunnelRoute(
-                    viewModel = viewModel { TunnelViewModel(graph.client) },
-                    runtimeReady = (state.clientState as? ClientState.Available)
-                        ?.snapshot?.readiness == RuntimeReadiness.Ready,
-                    notificationsUnavailable = (state.clientState as? ClientState.Available)
-                        ?.snapshot?.grants?.get("android.notifications")?.state == AvailabilityState.Unavailable,
-                    shouldRequestNotifications = { shouldRequestPostNotifications(context) },
-                    done = {
-                        backStack.clear()
-                        backStack.add(Main)
-                    },
                     finishSetup = finishSetup,
                 ) { backStack.removeLastOrNull() }
             }

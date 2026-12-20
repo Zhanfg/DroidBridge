@@ -64,11 +64,6 @@ import com.droidbridge.ui.product.home.HomeMcpRow
 import com.droidbridge.ui.product.home.HomeProjection
 import com.droidbridge.ui.product.home.HomeUsability
 import com.droidbridge.ui.product.mcp.McpSettingsReplies
-import com.droidbridge.ui.product.mcp.RemoteReplies
-import com.droidbridge.ui.product.mcp.RemoteSettings
-import com.droidbridge.ui.product.mcp.TunnelSettingsReplies
-import com.droidbridge.ui.product.mcp.TunnelRuntimeState
-import com.droidbridge.ui.product.mcp.TunnelSettingsView
 import com.droidbridge.ui.product.tasks.TaskFilter
 import com.droidbridge.ui.product.tasks.TaskRepository
 import com.droidbridge.ui.common.CapabilityListItem
@@ -105,10 +100,6 @@ import kotlinx.serialization.json.contentOrNull
 data class HomeUiState(
     val mcp: HomeMcpRow? = null,
     val mcpFailed: Boolean = false,
-    val tunnel: TunnelSettingsView? = null,
-    val tunnelFailed: Boolean = false,
-    val remote: RemoteSettings? = null,
-    val remoteFailed: Boolean = false,
     val tasks: HomeTasks? = null,
     val tasksFailed: Boolean = false,
     val refreshing: Boolean = false,
@@ -120,19 +111,17 @@ data class HomeUiState(
     val strandedClearError: String? = null,
 ) {
     /** Home has something to show once any connection or the Tasks have been read. */
-    val loaded: Boolean get() = mcp != null || tunnel != null || remote != null || tasks != null
+    val loaded: Boolean get() = mcp != null || tasks != null
     val loadFailed: Boolean get() = !loaded && mcpFailed && tasksFailed
 
     /** Whether any connection is switched on, as last read. */
     val connectionEnabled: Boolean
-        get() = tunnel?.enabled == true || remote?.enabled == true || (mcp != null && mcp != HomeMcpRow.Off)
+        get() = mcp != null && mcp != HomeMcpRow.Off
 }
 
 /** Which agents are connected, once Home has read anything; Home and Settings both show it. */
 fun HomeUiState.agentSummary(): AgentConnectionSummary? = if (!loaded) null else HomeProjection.agentConnections(
     mcp = mcp?.takeUnless { mcpFailed }?.let { it == HomeMcpRow.Running },
-    tunnel = tunnel?.takeUnless { tunnelFailed }?.let { it.state == TunnelRuntimeState.Running },
-    remote = remote?.takeUnless { remoteFailed }?.let { it.state == "running" },
 )
 
 class HomeViewModel(
@@ -163,23 +152,15 @@ class HomeViewModel(
             if (active == null || ended == null) null else HomeProjection.tasks(active.value, ended.value)
         }
         val mcp = async { answer { client.mcpSettings() }?.let(McpSettingsReplies::settings) }
-        val tunnel = async { answer { client.tunnelSettings() }?.let(TunnelSettingsReplies::settings) }
-        val remote = async { answer { client.remoteSettings() }?.let(RemoteReplies::parse)?.first }
         // The App answers a store it could not read with a negative count.
         val stranded = async { answer { client.strandedExecutions() }?.takeIf { it >= 0 } }
         val rows = taskRows.await()
         val mcpRow = mcp.await()?.let(HomeProjection::mcpRow)
-        val tunnelSettings = tunnel.await()
-        val remoteSettings = remote.await()
         val strandedExecutions = stranded.await()
         mutableState.update { current ->
             current.copy(
                 mcp = mcpRow ?: current.mcp,
                 mcpFailed = mcpRow == null,
-                tunnel = tunnelSettings ?: current.tunnel,
-                tunnelFailed = tunnelSettings == null,
-                remote = remoteSettings ?: current.remote,
-                remoteFailed = remoteSettings == null,
                 tasks = rows ?: current.tasks,
                 tasksFailed = rows == null,
                 strandedExecutions = strandedExecutions ?: current.strandedExecutions,
@@ -226,8 +207,8 @@ fun HomeRoute(
     open: (HomeDestination) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    // Connections and the store change without a Home event (a tunnel finishing its first poll, a
-    // daemon failing to start), so the page rereads them while it is visible.
+    // Connections and the store change without a Home event (a connection finishing its first
+    // poll, a daemon failing to start), so the page rereads them while it is visible.
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {

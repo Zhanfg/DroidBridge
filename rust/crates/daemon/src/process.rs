@@ -116,16 +116,10 @@ impl Daemon {
         } else {
             runtime::MCP_ROOT_STABLE_PORT
         };
-        let tsnet_binary = module_root.join("bin").join("droidbridge-tsnet");
-        let cloudflared = crate::cloudflared::command(module_root.join("bin").join("cloudflared"));
         Ok(Self {
             identity,
             module_root,
-            ingress: Mutex::new(
-                DaemonIngress::new(SettingsStore::new(base.clone()), port)
-                    .with_tsnet_binary(tsnet_binary)
-                    .with_cloudflared(cloudflared),
-            ),
+            ingress: Mutex::new(DaemonIngress::new(SettingsStore::new(base.clone()), port)),
             base,
             sdk_int,
             store,
@@ -157,7 +151,6 @@ impl Daemon {
                 ));
             }
             self.maintain_host();
-            self.ingress().poll_remote();
             self.connect_frontend();
             self.recycle.sleep(TICK);
         }
@@ -177,7 +170,6 @@ impl Daemon {
             return;
         }
         slot.refreshed_at = now;
-        self.ingress().update_tsnet_dns(read_android_dns_servers());
         let observed = observe_module(&self.module_root, &self.identity);
         let module_ready = observed
             .as_ref()
@@ -269,7 +261,6 @@ impl Daemon {
 
     fn handle(&self, operation: &str, payload: &Value) -> Value {
         let flag = |name: &str| payload.get(name).and_then(Value::as_bool);
-        let text = |name: &str| payload.get(name).and_then(Value::as_str);
         let answered = match operation {
             "status" => Ok(self.status()),
             "submit" => self.submit(payload),
@@ -279,38 +270,6 @@ impl Daemon {
                 .ok_or_else(invalid_payload),
             "mcp_rotate_token" => Ok(self.ingress().mcp_rotate()),
             "mcp_reveal_token" => Ok(self.ingress().mcp_reveal()),
-            "tunnel_settings" => Ok(self.ingress().tunnel_settings()),
-            "tunnel_configure" => match (text("tunnel_id"), text("api_key")) {
-                (Some(tunnel_id), Some(api_key)) => {
-                    Ok(self.ingress().tunnel_configure(tunnel_id, api_key))
-                }
-                _ => Err(invalid_payload()),
-            },
-            "tunnel_set_enabled" => flag("enabled")
-                .map(|enabled| self.ingress().tunnel_set_enabled(enabled))
-                .ok_or_else(invalid_payload),
-            "tunnel_clear" => Ok(self.ingress().tunnel_clear()),
-            "remote_settings" => Ok(self.ingress().remote_settings()),
-            "remote_configure" => {
-                let transport = text("transport").unwrap_or("external");
-                let public_url = text("public_url").unwrap_or("");
-                let token = text("token").unwrap_or("");
-                Ok(self
-                    .ingress()
-                    .remote_configure(transport, public_url, token))
-            }
-            "remote_pair" => Ok(self.ingress().remote_pair()),
-            "remote_set_enabled" => flag("enabled")
-                .map(|enabled| self.ingress().remote_set_enabled(enabled))
-                .ok_or_else(invalid_payload),
-            "remote_revoke" => text("client_id")
-                .map(|client_id| self.ingress().remote_revoke(client_id))
-                .ok_or_else(invalid_payload),
-            "remote_rename" => text("client_id")
-                .zip(text("name"))
-                .map(|(client_id, name)| self.ingress().remote_rename(client_id, name))
-                .ok_or_else(invalid_payload),
-            "remote_clear" => Ok(self.ingress().remote_clear()),
             "diagnostics_snapshot" => Ok(self.diagnostics_snapshot()),
             "maintenance_state" => self.maintenance_state(),
             "fault_files" => Ok(self.fault_files()),
@@ -389,7 +348,6 @@ impl Daemon {
         {
             snapshot["status"] = result.clone();
         }
-        snapshot["tunnel"] = self.ingress().tunnel_diagnostics();
         snapshot
     }
 
@@ -483,29 +441,20 @@ impl Daemon {
         if let Err(error) = reset {
             return error_payload(&error);
         }
-        let remote = self.ingress().remote_clear();
         slot.failures = 0;
         self.activate(&mut slot);
         match &slot.failure {
-            // Remote access is Runtime data too: a reset that could not clear it did not finish.
-            None if remote.get("error").is_some() => remote,
             None => json!({"reset": true}),
             Some(error) => error_payload(error),
         }
     }
 
     /// Carries a recorded reset through. It stays recorded until everything that belongs to it is
-    /// gone, remote access included, so an interrupted one goes on at the next activation.
+    /// gone, so an interrupted one goes on at the next activation.
     fn finish_recorded_reset(&self) -> Result<(), DomainError> {
         await_live_lock_release(&self.base)?;
         let cleanup =
             persistence::guard_cleanup_verified(&self.base, &read_boot_id()?, &ProcFacts)?;
-        if self.ingress().remote_clear().get("error").is_some() {
-            return Err(DomainError::new(
-                ErrorCode::IoError,
-                "remote access was not cleared",
-            ));
-        }
         self.store.recover_confirmed_reset(cleanup).map(|_| ())
     }
 
@@ -622,19 +571,6 @@ fn new_uuid() -> Result<UuidV4, DomainError> {
 
 fn invalid_payload() -> DomainError {
     DomainError::invalid("invalid frontend request payload")
-}
-
-fn read_android_dns_servers() -> Vec<String> {
-    let mut servers = Vec::new();
-    for key in ["net.dns1", "net.dns2", "net.dns3", "net.dns4"] {
-        if let Ok(value) = fixed_property(key) {
-            let trimmed = value.trim();
-            if !trimmed.is_empty() && !servers.iter().any(|s| s == trimmed) {
-                servers.push(trimmed.to_owned());
-            }
-        }
-    }
-    servers
 }
 
 const fn io_error(reason: &'static str) -> DomainError {

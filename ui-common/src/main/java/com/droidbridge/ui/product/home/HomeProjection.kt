@@ -10,7 +10,7 @@ enum class HomeMcpRow { Off, Running, EnabledNotRunning }
 data class HomeTasks(val activeCount: Int, val rows: List<TaskSummary>)
 
 /** An agent a live connection serves; the declaration order is the display order. */
-enum class ConnectedAgent { LocalMcp, ChatGpt, RemoteAccess }
+enum class ConnectedAgent { LocalMcp }
 
 /**
  * What the one agent-connection entry states: every agent currently connected, or, with none
@@ -59,17 +59,14 @@ object HomeProjection {
     }
 
     /**
-     * The one agent-connection entry: Local MCP, the ChatGPT tunnel and remote access are peers
-     * under it, so it names each one its last read found connected. Null is a read that failed or
-     * has not answered, which hides nothing the others answered.
+     * The one agent-connection entry names each way under it that its last read found connected.
+     * Null is a read that failed or has not answered, which hides nothing the others answered.
      */
-    fun agentConnections(mcp: Boolean?, tunnel: Boolean?, remote: Boolean?): AgentConnectionSummary {
+    fun agentConnections(mcp: Boolean?): AgentConnectionSummary {
         val connected = buildList {
             if (mcp == true) add(ConnectedAgent.LocalMcp)
-            if (tunnel == true) add(ConnectedAgent.ChatGpt)
-            if (remote == true) add(ConnectedAgent.RemoteAccess)
         }
-        val unread = mcp == null || tunnel == null || remote == null
+        val unread = mcp == null
         return AgentConnectionSummary(connected, unreadable = unread && connected.isEmpty())
     }
 

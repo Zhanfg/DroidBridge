@@ -28,7 +28,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The loopback MCP facade as ChatGPT reaches it: every tool call is answered with a tool result
+ * The loopback MCP facade as an MCP client reaches it: every tool call is answered with a tool result
  * that carries its own outcome, never with an opaque JSON-RPC internal error.
  */
 @RunWith(AndroidJUnit4::class)

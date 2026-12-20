@@ -40,10 +40,6 @@ import com.droidbridge.ui.client.pending
 import com.droidbridge.ui.home.HomeUiState
 import com.droidbridge.ui.home.agentSummary
 import com.droidbridge.ui.home.strandedClearError
-import com.droidbridge.ui.product.mcp.CloudflareSetup
-import com.droidbridge.ui.product.mcp.RemoteReplies
-import com.droidbridge.ui.product.mcp.TunnelSettingsReplies
-import com.droidbridge.ui.product.mcp.completedAddress
 import com.droidbridge.ui.product.tasks.TaskSummary
 
 class I11_ProductDataTest {
@@ -136,22 +132,15 @@ class I11_ProductDataTest {
     fun the_one_agent_connection_row_names_every_connected_agent() {
         fun connected(vararg agents: ConnectedAgent) = AgentConnectionSummary(agents.toList(), unreadable = false)
         // The ways are peers under the one entry; each connected one is named.
-        assertEquals(connected(ConnectedAgent.LocalMcp), HomeProjection.agentConnections(true, false, false))
-        assertEquals(connected(ConnectedAgent.ChatGpt), HomeProjection.agentConnections(false, true, false))
-        assertEquals(connected(ConnectedAgent.RemoteAccess), HomeProjection.agentConnections(false, false, true))
-        assertEquals(
-            connected(ConnectedAgent.LocalMcp, ConnectedAgent.ChatGpt, ConnectedAgent.RemoteAccess),
-            HomeProjection.agentConnections(true, true, true),
-        )
-        assertEquals(connected(), HomeProjection.agentConnections(false, false, false))
+        assertEquals(connected(ConnectedAgent.LocalMcp), HomeProjection.agentConnections(true))
+        assertEquals(connected(), HomeProjection.agentConnections(false))
         // A failed read hides nothing that was read, and only states unreadable when nothing is known up.
-        assertEquals(connected(ConnectedAgent.ChatGpt), HomeProjection.agentConnections(null, true, null))
-        assertEquals(AgentConnectionSummary(emptyList(), unreadable = true), HomeProjection.agentConnections(false, null, false))
+        assertEquals(AgentConnectionSummary(emptyList(), unreadable = true), HomeProjection.agentConnections(null))
     }
 
     @Test
     fun a_connection_that_could_not_be_reread_no_longer_counts_as_connected() {
-        val off = HomeUiState(mcp = HomeMcpRow.Off, tunnel = TUNNEL_OFF, remote = REMOTE_OFF)
+        val off = HomeUiState(mcp = HomeMcpRow.Off)
         val running = off.copy(mcp = HomeMcpRow.Running)
         assertEquals(listOf(ConnectedAgent.LocalMcp), running.agentSummary()?.connected)
         // The Tasks are their own fact: without them the connection is still known.
@@ -193,64 +182,6 @@ class I11_ProductDataTest {
             CapabilityRow(CapabilityRowKey.BackgroundKeeper, CapabilityRowState.KeptByModule),
         )
         assertEquals(listOf(outdated), rows.pending())
-    }
-
-    @Test
-    fun cloudflareSetupTakesWhatTheUserHasAtHand() {
-        val token = "eyJhIjoiYSIsInQiOiJ0IiwicyI6ImMyVmpjbVYwIn0="
-        for (pasted in listOf(
-            token,
-            "sudo cloudflared service install $token\n",
-            "cloudflared tunnel --no-autoupdate run --token=$token",
-            "docker run cloudflare/cloudflared:latest tunnel run --token \"$token\"",
-        )) {
-            assertEquals(token, CloudflareSetup.token(pasted))
-        }
-        assertEquals(null, CloudflareSetup.token("55717e14-d029-4789-a015-03a17a327b3f"))
-
-        assertEquals("https://phone.example.com", completedAddress(" example.com/ ", cloudflare = true))
-        assertEquals("https://phone.example.com.cn", completedAddress("example.com.cn", cloudflare = true))
-        assertEquals("https://pad.example.com", completedAddress("pad.example.com", cloudflare = true))
-        assertEquals("https://example.com", completedAddress("https://example.com", cloudflare = true))
-        assertEquals("https://example.com", completedAddress("example.com", cloudflare = false))
-        assertEquals("", completedAddress("  ", cloudflare = true))
-
-        assertEquals("phone" to "example.com", CloudflareSetup.hostname("https://phone.example.com"))
-        assertEquals("phone" to "example.com.cn", CloudflareSetup.hostname("https://phone.example.com.cn"))
-        assertEquals("" to "example.com.cn", CloudflareSetup.hostname("https://example.com.cn"))
-    }
-
-    @Test
-    fun remoteRepliesParseSettingsAndErrorsAndGenerateSixDigitPin() {
-        val (settings, error) = com.droidbridge.ui.product.mcp.RemoteReplies.parse(
-            """{"schema_version":1,"configured":true,"enabled":true,"state":"running","public_origin":"https://phone.example.com","endpoint":"https://phone.example.com/mcp","tunnel_target":"http://127.0.0.1:8765","clients":[{"client_id":"c1","client_name":"Gemini","redirect_host":"gemini.google.com","authorized_ms":100,"last_used_ms":200}]}""",
-        )
-        assertEquals(null, error)
-        assertEquals(true, settings?.configured)
-        assertEquals("running", settings?.state)
-        assertEquals("https://phone.example.com/mcp", settings?.endpoint)
-        assertEquals("http://127.0.0.1:8765", settings?.tunnelTarget)
-        assertEquals(1, settings?.clients?.size)
-        assertEquals("Gemini", settings?.clients?.first()?.name)
-
-        val (failedSettings, code) = com.droidbridge.ui.product.mcp.RemoteReplies.parse(
-            """{"schema_version":1,"error":"INVALID_PIN"}""",
-        )
-        assertEquals(null, failedSettings)
-        assertEquals("INVALID_PIN", code)
-
-        val (tsSettings, tsErr) = com.droidbridge.ui.product.mcp.RemoteReplies.parse(
-            """{"schema_version":1,"configured":true,"enabled":true,"transport":"tailscale_funnel","tsnet_available":true,"state":"funnel_unavailable","enable_url":"https://login.tailscale.com/f/funnel?node=n123","tunnel_target":"http://127.0.0.1:8765","clients":[]}""",
-        )
-        assertEquals(null, tsErr)
-        assertEquals("tailscale_funnel", tsSettings?.transport)
-        assertEquals(true, tsSettings?.tsnetAvailable)
-        assertEquals("funnel_unavailable", tsSettings?.state)
-        assertEquals("https://login.tailscale.com/f/funnel?node=n123", tsSettings?.enableUrl)
-
-        val pin = com.droidbridge.ui.product.mcp.RemotePinGenerator.sixDigit()
-        assertEquals(6, pin.length)
-        assertTrue(pin.all(Char::isDigit))
     }
 
     @Test
@@ -335,15 +266,4 @@ class I11_ProductDataTest {
         startedAt = null, endedAt = null, executionClass = null, cancelRequested = cancelRequested,
         result = JsonPrimitive("x").takeIf { false }, error = null,
     )
-
-    private companion object {
-        val TUNNEL_OFF = requireNotNull(
-            TunnelSettingsReplies.settings(
-                """{"schema_version":1,"configured":false,"enabled":false,"state":"stopped","protocol_version":"2026-07-28"}""",
-            ),
-        )
-        val REMOTE_OFF = requireNotNull(
-            RemoteReplies.parse("""{"schema_version":1,"configured":false,"enabled":false,"state":"off","clients":[]}""").first,
-        )
-    }
 }

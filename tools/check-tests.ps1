@@ -28,8 +28,7 @@ $stages = @(
         ) },
         @{ Steps = @(
             (Script 'check-architecture'), (Script 'check-dependency-policy'), (Script 'test-notice-dependencies'),
-            (Step 'tool tests' '.' 'python' @('-m', 'unittest', 'discover', '-s', 'tools', '-p', 'test_*.py')),
-            (Step 'tsnet helper tests' 'go/tsnet-helper' 'go' @('test', './...'))
+            (Step 'tool tests' '.' 'python' @('-m', 'unittest', 'discover', '-s', 'tools', '-p', 'test_*.py'))
         ) }
     ),
     @(

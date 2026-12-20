@@ -52,8 +52,6 @@ private val routeOptions = listOf(
 )
 
 private val agentOptions = listOf(
-    Option(AgentType.Other, AppR.string.agent_other, AppR.string.agent_other_body),
-    Option(AgentType.ChatGpt, AppR.string.agent_chatgpt, AppR.string.agent_chatgpt_body),
     Option(AgentType.LocalMcp, AppR.string.agent_local_mcp, AppR.string.agent_local_mcp_body),
 )
 

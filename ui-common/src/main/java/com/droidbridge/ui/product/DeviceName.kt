@@ -9,7 +9,7 @@ private const val DEVICE_NAME_MAX_BYTES = 256
 
 /**
  * The name the owner gave this phone in Settings, else its model, bounded to the status contract.
- * The Runtime reports it in status and the ChatGPT plugin is suggested under it, so several phones
+ * The Runtime reports it in status and agents suggest it under it, so several phones
  * stay apart in one client.
  */
 fun deviceName(context: Context): String {

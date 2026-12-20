@@ -537,17 +537,6 @@ impl<H: McpHost> McpFacade<H> {
         self.handle_protocol(request, None).await
     }
 
-    /// Handles a request whose transport has already admitted it as coming from `agent`.
-    pub async fn handle_tunnel(&self, request: McpRequest, agent: Option<&str>) -> McpResponse {
-        if request.method != "POST" {
-            return McpResponse {
-                status: 405,
-                body: None,
-            };
-        }
-        self.handle_protocol(request, agent).await
-    }
-
     async fn handle_protocol(&self, request: McpRequest, agent: Option<&str>) -> McpResponse {
         if !content_type_is_json(&request) {
             return McpResponse {

@@ -73,7 +73,6 @@ import com.droidbridge.ui.client.CapabilityAction
 import com.droidbridge.ui.client.CapabilityRow
 import com.droidbridge.ui.client.CapabilityRowState
 import com.droidbridge.ui.client.ClientState
-import com.droidbridge.ui.client.RuntimeReadiness
 import com.droidbridge.ui.client.checkingCapabilityStates
 import com.droidbridge.ui.client.pending
 import com.droidbridge.ui.common.CapabilityListItem
@@ -88,10 +87,6 @@ import com.droidbridge.ui.maintenance.MaintenanceViewModel
 import com.droidbridge.ui.mcp.AgentConnectionRoute
 import com.droidbridge.ui.mcp.McpRoute
 import com.droidbridge.ui.mcp.McpViewModel
-import com.droidbridge.ui.mcp.RemoteAccessRoute
-import com.droidbridge.ui.mcp.RemoteAccessViewModel
-import com.droidbridge.ui.mcp.TunnelRoute
-import com.droidbridge.ui.mcp.TunnelViewModel
 import com.droidbridge.ui.product.about.ProductInfo
 import com.droidbridge.ui.product.automation.PlanRunAs
 import com.droidbridge.ui.product.settings.ThemePreference
@@ -116,8 +111,6 @@ import kotlinx.serialization.Serializable
 @Serializable data class AutomationEditor(val automationId: String? = null) : NavKey
 @Serializable data object AgentConnections : NavKey
 @Serializable data object MCP : NavKey
-@Serializable data object TunnelSetup : NavKey
-@Serializable data object RemoteAccess : NavKey
 @Serializable data object Diagnostics : NavKey
 @Serializable data object Settings : NavKey
 @Serializable data object Data : NavKey
@@ -343,37 +336,16 @@ private fun NavigationRoot(state: RootUiState, viewModel: RootViewModel, graph: 
                 AgentConnectionRoute(
                     viewModel = viewModel { McpViewModel(graph.connection) },
                     openMcp = { backStack.add(MCP) },
-                    openTunnel = { backStack.add(TunnelSetup) },
                     back = { backStack.removeLastOrNull() },
-                    openRemote = { backStack.add(RemoteAccess) },
                 )
             }
-            entry<RemoteAccess> {
-                RemoteAccessRoute(viewModel { RemoteAccessViewModel(graph.connection) }) {
-                    backStack.removeLastOrNull()
-                }
-            }
-            // The daemon serves MCP and the tunnel itself, so the frontend needs no notification
-            // permission to keep them alive.
+            // The daemon serves the MCP listener itself, so the frontend needs no notification
+            // permission to keep it alive.
             entry<MCP> {
                 McpRoute(
                     viewModel = viewModel { McpViewModel(graph.connection) },
                     notificationsUnavailable = false,
                     shouldRequestNotifications = { false },
-                    finishSetup = null,
-                ) { backStack.removeLastOrNull() }
-            }
-            entry<TunnelSetup> {
-                TunnelRoute(
-                    viewModel = viewModel { TunnelViewModel(graph.connection) },
-                    runtimeReady = (state.clientState as? ClientState.Available)
-                        ?.snapshot?.readiness == RuntimeReadiness.Ready,
-                    notificationsUnavailable = false,
-                    shouldRequestNotifications = { false },
-                    done = {
-                        backStack.clear()
-                        backStack.add(Main)
-                    },
                     finishSetup = null,
                 ) { backStack.removeLastOrNull() }
             }

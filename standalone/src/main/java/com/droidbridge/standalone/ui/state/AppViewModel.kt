@@ -28,7 +28,7 @@ data class AppUiState(
     val clientState: ClientState = ClientState.Disconnected,
     /** The S-UI-017 maintenance facts; MaintenanceRecovery is the root while a blocker exists. */
     val maintenance: MaintenanceState? = null,
-    val agentType: AgentType = AgentType.ChatGpt,
+    val agentType: AgentType = AgentType.LocalMcp,
     val backgroundConfirmations: BackgroundConfirmations = BackgroundConfirmations(),
     /** How the user chose to run DroidBridge on this phone; null until first setup commits one. */
     val setupRoute: SetupRoute? = null,

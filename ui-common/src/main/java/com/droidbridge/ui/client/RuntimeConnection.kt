@@ -24,35 +24,6 @@ interface RuntimeConnection {
 
     suspend fun revealMcpToken(): String
 
-    suspend fun tunnelSettings(): String
-
-    suspend fun configureTunnel(tunnelId: String, apiKey: String): String
-
-    suspend fun setTunnelEnabled(enabled: Boolean): String
-
-    suspend fun clearTunnel(): String
-
-    /** The remote access settings reply `{schema_version,configured,enabled,state,...}` or `{error}`. */
-    suspend fun remoteSettings(): String
-
-    /** Saves the transport, the public address (unless Tailscale names it) and Cloudflare's [token]. */
-    suspend fun configureRemote(
-        publicUrl: String,
-        transport: String = "external",
-        token: String = "",
-    ): String
-
-    /** Issues a temporary 6-digit pairing code on the running remote OAuth server. */
-    suspend fun pairRemote(): String
-
-    suspend fun setRemoteEnabled(enabled: Boolean): String
-
-    suspend fun revokeRemoteClient(clientId: String): String
-
-    suspend fun renameRemoteClient(clientId: String, name: String): String
-
-    suspend fun clearRemote(): String
-
     /** The S-UI-017 `{schema_version,blocker,cleanup}` reply or `{error}`. */
     suspend fun maintenanceState(): String
 

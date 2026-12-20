@@ -27,11 +27,9 @@ enum class ThemePreference(val wireValue: String) {
     Dark("dark"),
 }
 
-/** How the user intends AI agents to reach DroidBridge; chosen on first launch, ChatGPT by default. */
+/** How the user intends AI agents to reach DroidBridge; chosen on first launch. */
 enum class AgentType(val wireValue: String) {
     LocalMcp("local_mcp"),
-    ChatGpt("chatgpt"),
-    Other("other"),
 }
 
 data class BackgroundConfirmations(val autostart: Boolean = false, val recentsLock: Boolean = false)
@@ -52,7 +50,7 @@ class AppSettings(context: Context) {
     }
 
     val agentType: Flow<AgentType> = preferences.map { preferences ->
-        AgentType.entries.firstOrNull { it.wireValue == preferences[AGENT_TYPE] } ?: AgentType.ChatGpt
+        AgentType.entries.firstOrNull { it.wireValue == preferences[AGENT_TYPE] } ?: AgentType.LocalMcp
     }
 
     /** Null until first setup chooses one; the guide then asks only for that route's steps. */

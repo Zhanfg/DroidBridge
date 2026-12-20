@@ -554,9 +554,6 @@ mod magisk_host;
 mod recycle;
 
 #[cfg(unix)]
-mod cloudflared;
-
-#[cfg(unix)]
 mod second_screen;
 
 #[cfg(unix)]

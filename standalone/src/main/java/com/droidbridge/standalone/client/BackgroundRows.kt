@@ -29,9 +29,8 @@ data class BackgroundFacts(
 )
 
 /**
- * The background-running group of the capabilities page. It is shared by every agent connection
- * (local MCP, the ChatGPT tunnel and later ones), so it lives with the other execution facts
- * rather than on one connection's page.
+ * The background-running group of the capabilities page. It is shared by every agent connection,
+ * so it lives with the other execution facts rather than on one connection's page.
  */
 object BackgroundRows {
     /** An unanswered keep-alive setting shows no keeper rather than a guess. */

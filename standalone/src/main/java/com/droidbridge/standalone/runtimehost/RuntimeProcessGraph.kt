@@ -34,8 +34,6 @@ import java.util.concurrent.atomic.AtomicReference
 internal class RuntimeProcessGraph(application: Application) {
     val hostController: RuntimeHostController
     val mcpSettings: McpSettingsController
-    val remoteSettings: RemoteAccessController
-    val tunnelSettings: TunnelSettingsController
     val keepAliveSettings: KeepAliveSettings
     val androidExecutionRegistry: AndroidExecutionRegistry
     val visualDisplay: VisualDisplayTracker
@@ -58,20 +56,6 @@ internal class RuntimeProcessGraph(application: Application) {
             settingsDirectory,
             NativeMcpListener(BuildConfig.VERSION_NAME),
             mcpPort,
-            AndroidMcpSettingsFileSystem(),
-        )
-        val tsnetBinary = File(application.applicationInfo.nativeLibraryDir, "libdroidbridge_tsnet.so").absolutePath
-        remoteSettings = RemoteAccessController(
-            settingsDirectory,
-            mcpPort,
-            BuildConfig.VERSION_NAME,
-            tsnetBinary,
-        )
-        tunnelSettings = TunnelSettingsController(
-            settingsDirectory,
-            NativeTunnelRuntime(BuildConfig.VERSION_NAME),
-            AndroidTunnelNetworkMonitor(application.getSystemService(ConnectivityManager::class.java)),
-            AndroidTunnelCredentialCipher(),
             AndroidMcpSettingsFileSystem(),
         )
         keepAliveSettings = KeepAliveSettings(settingsDirectory)
@@ -256,10 +240,8 @@ private class RoutedAndroidExecution(
 
 /**
  * Keeps the whole runtime process on the system default network. Sockets created without an
- * explicit selection do not necessarily follow that network, and the tunnel client must reach
- * OpenAI through the network the device actually uses, including when the user's VPN supplies
- * it. Independent of the tunnel lifecycle because credential validation runs before any tunnel
- * is enabled.
+ * explicit selection do not necessarily follow that network, including when the user's VPN
+ * supplies it.
  */
 private class AndroidProcessNetworkAttachment(
     private val connectivity: ConnectivityManager,

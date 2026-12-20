@@ -15,10 +15,8 @@ import org.junit.Test
 
 class I11_UiContractTest {
     @Test
-    fun data_actions_keep_local_mcp_and_chatgpt_credentials_separate() {
+    fun data_actions_keep_local_mcp_credentials_available() {
         assertTrue(DataAction.entries.contains(DataAction.ResetMcp))
-        assertTrue(DataAction.entries.contains(DataAction.ClearChatGpt))
-        assertFalse(DataAction.ResetMcp.tag == DataAction.ClearChatGpt.tag)
     }
 
     @Test

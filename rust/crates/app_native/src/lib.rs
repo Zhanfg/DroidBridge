@@ -8,7 +8,6 @@ mod command;
 mod guard;
 mod mcp_listener;
 mod network;
-mod tunnel;
 mod visual;
 
 use app_host::{AppHostControl, start_host};
@@ -1572,9 +1571,6 @@ fn reset_runtime_data(base: &Path) -> String {
         }
         await_live_lock_release(base)?;
         let cleanup = persistence::guard_cleanup_verified(base, &read_boot_id()?, &ProcFacts)?;
-        // While the intent is recorded an interrupted reset goes on at the next start, so what
-        // belongs to it is removed first.
-        mcp_listener::clear_remote_for_reset(base)?;
         store.recover_confirmed_reset(cleanup).map(|_| ())
     })();
     match outcome {

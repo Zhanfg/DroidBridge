@@ -150,34 +150,6 @@ class DroidBridgeClient(
 
     override suspend fun revealMcpToken(): String = mcpCall(IDroidBridgeRuntime::revealMcpToken)
 
-    override suspend fun tunnelSettings(): String = mcpCall(IDroidBridgeRuntime::getTunnelSettings)
-
-    override suspend fun configureTunnel(tunnelId: String, apiKey: String): String =
-        mcpCall { it.configureTunnel(tunnelId, apiKey) }
-
-    override suspend fun setTunnelEnabled(enabled: Boolean): String = mcpCall { it.setTunnelEnabled(enabled) }
-
-    override suspend fun clearTunnel(): String = mcpCall(IDroidBridgeRuntime::clearTunnel)
-
-    override suspend fun remoteSettings(): String = mcpCall(IDroidBridgeRuntime::getRemoteSettings)
-
-    /** This edition does not offer Cloudflare, the only transport with a [token]. */
-    override suspend fun configureRemote(publicUrl: String, transport: String, token: String): String =
-        mcpCall { it.configureRemote(transport, publicUrl) }
-
-    override suspend fun pairRemote(): String = mcpCall(IDroidBridgeRuntime::pairRemote)
-
-    override suspend fun setRemoteEnabled(enabled: Boolean): String =
-        mcpCall { it.setRemoteEnabled(enabled) }
-
-    override suspend fun revokeRemoteClient(clientId: String): String =
-        mcpCall { it.revokeRemoteClient(clientId) }
-
-    override suspend fun renameRemoteClient(clientId: String, name: String): String =
-        mcpCall { it.renameRemoteClient(clientId, name) }
-
-    override suspend fun clearRemote(): String = mcpCall(IDroidBridgeRuntime::clearRemote)
-
     /** The S-UI-017 `{schema_version,blocker,cleanup}` reply or `{error}`. */
     override suspend fun maintenanceState(): String = mcpCall(IDroidBridgeRuntime::getMaintenanceState)
 

@@ -563,7 +563,7 @@ public final class ReleaseTool {
             check(abis.equals(new TreeSet<>(machines.keySet())), "exact native ABI set " + machines.keySet());
             if (edition.startsWith("app")) {
                 for (String abi : abis) {
-                    for (String library : List.of("libapp_native.so", "libdroidbridge_exec_guard.so", "libdroidbridge_tsnet.so")) {
+                    for (String library : List.of("libapp_native.so", "libdroidbridge_exec_guard.so")) {
                         check(zip.getEntry("lib/" + abi + "/" + library) != null,
                                 "App carries " + abi + "/" + library);
                     }
@@ -610,7 +610,7 @@ public final class ReleaseTool {
         verifySums(dist, releaseFiles(version, "magisk"));
         try (ZipFile zip = new ZipFile(dist.resolve(moduleName(version)).toFile())) {
             for (String binary : List.of("bin/droidbridged", "bin/droidbridge-supervisor", "bin/droidbridge-exec-guard",
-                    "bin/droidbridge-tsnet", "bin/cloudflared", "customize.sh", "service.sh", "uninstall.sh", "frontend.sh", "frontend.apk")) {
+                    "customize.sh", "service.sh", "uninstall.sh", "frontend.sh", "frontend.apk")) {
                 check(zip.getEntry(binary) != null, "module carries " + binary);
             }
             check(moduleProp(config, version).equals(entryText(zip, "module.prop")), "module.prop names this release and its updateJson");

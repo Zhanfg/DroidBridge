@@ -43,7 +43,6 @@ body:
     attributes:
       label: Agent connection / 智能体连接方式
       options:
-        - ChatGPT tunnel / ChatGPT 隧道
         - Local MCP / 本地 MCP
         - Not related / 无关
     validations:

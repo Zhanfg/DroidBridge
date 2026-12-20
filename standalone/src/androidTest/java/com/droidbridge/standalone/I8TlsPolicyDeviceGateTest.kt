@@ -25,7 +25,7 @@ import org.junit.runner.RunWith
 
 /**
  * S-NET-002 device evidence on the shipped surface: one pinned Rustls configuration serves
- * `filesystem.download`, `network.diagnose tls` and the OpenAI tunnel, and it performs both
+ * `filesystem.download` and `network.diagnose tls`, and it performs both
  * chain and hostname verification in the APK Runtime with the shell identity admitted.
  *
  * The download target is immutable: jsDelivr serves `rust-lang/rust` at the pinned commit, so

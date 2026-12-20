@@ -70,7 +70,6 @@ import com.droidbridge.ui.client.RuntimeConnection
 import com.droidbridge.ui.product.about.LicenseEntry
 import com.droidbridge.ui.product.maintenance.MaintenanceReplies
 import com.droidbridge.ui.product.mcp.McpSettingsReplies
-import com.droidbridge.ui.product.mcp.TunnelSettingsReplies
 import com.droidbridge.ui.product.settings.ThemePreference
 import com.droidbridge.ui.common.RefreshIndicator
 import com.droidbridge.ui.common.RouteEmpty
@@ -376,7 +375,6 @@ enum class DataAction(
     val tag: String,
 ) {
     ResetMcp(R.string.data_reset_mcp_credentials, R.drawable.ic_key_off, R.string.dialog_reset_mcp_title, R.string.dialog_reset_mcp_body, "reset_mcp_credentials"),
-    ClearChatGpt(R.string.data_clear_chatgpt_credentials, R.drawable.ic_logout, R.string.dialog_clear_chatgpt_title, R.string.dialog_clear_chatgpt_body, "clear_chatgpt_credentials"),
     ResetRuntime(R.string.data_reset_runtime_data, R.drawable.ic_restart, R.string.dialog_reset_runtime_title, R.string.dialog_reset_runtime_body, "reset_runtime_data"),
     DeleteUpdates(R.string.data_delete_downloaded_updates, R.drawable.ic_delete_sweep, R.string.dialog_delete_updates_title, R.string.dialog_delete_updates_body, "delete_downloaded_updates"),
 }
@@ -406,8 +404,6 @@ class DataViewModel(
             val succeeded = when (action) {
                 DataAction.ResetMcp -> runCatching { client.rotateMcpToken() }.getOrNull()
                     ?.let(McpSettingsReplies::settings) != null
-                DataAction.ClearChatGpt -> runCatching { client.clearTunnel() }.getOrNull()
-                    ?.let(TunnelSettingsReplies::settings)?.configured == false
                 DataAction.ResetRuntime -> runCatching { client.resetRuntimeData() }.getOrNull()
                     ?.let(MaintenanceReplies::resetSucceeded) == true
                 DataAction.DeleteUpdates -> updateCache != null && withContext(Dispatchers.IO) {
