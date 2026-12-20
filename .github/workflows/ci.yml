@@ -40,11 +40,13 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: gradle
+      # Explicit package list: setup-android's default includes the removed
+      # 'tools' package, which now fails sdkmanager.
       - uses: android-actions/setup-android@v3
-      - name: Install pinned SDK packages
-        run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "$ANDROID_PLATFORM" "$ANDROID_BUILD_TOOLS" "$ANDROID_NDK_PKG" "$ANDROID_CMAKE_PKG"
+        with:
+          packages: >-
+            platform-tools platforms;android-37 build-tools;36.0.0
+            ndk;29.0.14206865 cmake;3.31.6
       - uses: actions/setup-go@v5
         with:
           go-version: ${{ env.GO_VERSION }}
@@ -82,10 +84,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: android-actions/setup-android@v3
-      - name: Install pinned NDK
+        with:
+          packages: ndk;29.0.14206865
+      - name: Export NDK paths
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "$ANDROID_NDK_PKG"
           echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/29.0.14206865" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_ROOT=$ANDROID_SDK_ROOT/ndk/29.0.14206865" >> "$GITHUB_ENV"
       - name: Install pinned Rust toolchain with clippy
