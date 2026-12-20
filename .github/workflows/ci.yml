@@ -48,8 +48,14 @@ jobs:
           SDKMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           "$SDKMANAGER" --version
           yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" "platform-tools" "$ANDROID_PLATFORM" \
+          "$SDKMANAGER" "platform-tools" \
             "$ANDROID_BUILD_TOOLS" "$ANDROID_NDK_PKG" "$ANDROID_CMAKE_PKG"
+          if ! "$SDKMANAGER" "$ANDROID_PLATFORM"; then
+            echo "android-37 not on stable channel; listing platform packages:"
+            "$SDKMANAGER" --list 2>/dev/null | grep -E 'platforms;android-3[0-9]' || true
+            echo "retrying on canary channel (3):"
+            "$SDKMANAGER" --channel=3 "$ANDROID_PLATFORM"
+          fi
       - uses: actions/setup-go@v5
         with:
           go-version: ${{ env.GO_VERSION }}
